@@ -9,7 +9,7 @@
 
 ## Verification record
 
-The included implementation was tested locally with Python 3.12. The security suite passed 8 tests. A live loopback demo returned 200 for an owned transaction, 404 for another user's transaction, 403 for an unknown tool and 403 for support approval. Reviewer approval changed the synthetic request status without executing a payment.
+The security suite and disposable HTTP assessment can be rerun using the commands in [assessment](assessment.md). The assessment includes owned and cross-user transactions, denied AI tools, refund reservations and session revocation. Reviewer approval changes the synthetic request status without executing a payment.
 
 The test run reported a pytest plugin deprecation warning. Re-run the suite in your own environment and record the results before presenting them.
 

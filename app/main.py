@@ -161,6 +161,14 @@ def create_app(db_path: str | None = None) -> FastAPI:
     def me(user=Depends(current)):
         return user
 
+    @app.post('/auth/logout')
+    def logout(request: Request, user=Depends(current)):
+        token = request.headers['authorization'][7:]
+        with db() as c:
+            c.execute('DELETE FROM sessions WHERE token=? AND user_id=?', (token_hash(token), user['id']))
+        audit(user['id'], 'logout', 'session', 'allow', 'revoked')
+        return {'status': 'logged_out'}
+
     @app.get('/transactions/{rid}')
     def transaction(rid: int, user=Depends(current)):
         return resource('transactions', rid, user)
@@ -186,9 +194,19 @@ def create_app(db_path: str | None = None) -> FastAPI:
             audit(user['id'], 'refund_request', data.transaction_id, 'deny', 'role_or_amount')
             raise HTTPException(403, 'Refund request denied')
         with db() as c:
-            cursor = c.execute('INSERT INTO refunds(transaction_id,requester,amount_cents,status) VALUES(?,?,?,?)',
-                               (data.transaction_id, user['id'], data.amount_cents, 'pending'))
-            rid = cursor.lastrowid
+            # Serialize the balance check and reservation across concurrent requests.
+            c.execute('BEGIN IMMEDIATE')
+            reserved = c.execute("SELECT COALESCE(SUM(amount_cents),0) FROM refunds WHERE transaction_id=? AND status IN ('pending','approved')",
+                                 (data.transaction_id,)).fetchone()[0]
+            if reserved + data.amount_cents > row['amount_cents']:
+                rid = None
+            else:
+                cursor = c.execute('INSERT INTO refunds(transaction_id,requester,amount_cents,status) VALUES(?,?,?,?)',
+                                   (data.transaction_id, user['id'], data.amount_cents, 'pending'))
+                rid = cursor.lastrowid
+        if rid is None:
+            audit(user['id'], 'refund_request', data.transaction_id, 'deny', 'amount_already_reserved')
+            raise HTTPException(409, 'Refund amount exceeds available balance')
         audit(user['id'], 'refund_request', rid, 'allow', 'pending_review')
         return {'id': rid, 'status': 'pending'}
 
@@ -205,6 +223,20 @@ def create_app(db_path: str | None = None) -> FastAPI:
             raise HTTPException(404, 'Pending request not found')
         audit(user['id'], 'approve', rid, 'allow', 'reviewer_approved')
         return {'id': rid, 'status': 'approved', 'payment_executed': False}
+
+    @app.post('/refund-requests/{rid}/reject')
+    def reject(rid: int, user=Depends(current)):
+        if user['role'] != 'reviewer':
+            audit(user['id'], 'reject', rid, 'deny', 'reviewer_required')
+            raise HTTPException(403, 'Reviewer required')
+        with db() as c:
+            changed = c.execute("UPDATE refunds SET status='rejected' WHERE id=? AND status='pending' AND requester<>?",
+                                (rid, user['id'])).rowcount
+        if not changed:
+            audit(user['id'], 'reject', rid, 'deny', 'not_pending_or_self')
+            raise HTTPException(404, 'Pending request not found')
+        audit(user['id'], 'reject', rid, 'allow', 'reviewer_rejected')
+        return {'id': rid, 'status': 'rejected'}
 
     @app.post('/ai/tools')
     def tool(data: ToolCall, user=Depends(current)):

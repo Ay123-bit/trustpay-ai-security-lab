@@ -39,6 +39,8 @@ The demo expects the server to be running. Demo users are alice, bob and reviewe
 4. Submit a refund request. It stays pending until a separate reviewer approves it.
 5. Try the AI tool gateway with an unknown tool. Observe a 403.
 6. Run the tests and explain the security decisions in plain language.
+7. Log out and verify that the revoked token can no longer access the API.
+8. Submit a second refund that exceeds the remaining balance. The API returns 409.
 
 ## Architecture
 
@@ -79,7 +81,7 @@ The automated tests use mocked provider responses and never require a live key. 
 
 ## Continuous integration and Linux review
 
-GitHub Actions runs the regression suite on Python 3.11 and 3.12 and a Bandit static check on Linux. See [Linux assessment](docs/linux-assessment.md) for local commands and limitations. The workflow does not deploy the service.
+GitHub Actions runs the regression suite on Python 3.11 and 3.12, HTTP and offline AI assessments, Bandit and a dependency audit on Linux. See [Linux assessment](docs/linux-assessment.md) for local commands and limitations. The workflow does not deploy the service.
 
 ## Security design
 
@@ -90,6 +92,20 @@ GitHub Actions runs the regression suite on Python 3.11 and 3.12 and a Bandit st
 - Audit records omit passwords, tokens and case text.
 - AI output is validated against a bounded schema. The gateway permits only read and pending-review operations.
 - Refund approval records a status change only. No money moves.
+- Logout revokes the current session. Expired sessions are rejected.
+- Refund reservations are checked atomically. Rejected requests release their reservation.
+
+## Verification
+
+~~~text
+python -m pytest -q
+python scripts/assess_http.py --requests 50
+python scripts/evaluate_ai.py
+~~~
+
+The HTTP assessment starts a disposable loopback server with a temporary database. The AI evaluation uses the offline mock by default. The optional `--live` flag sends six synthetic cases to OpenAI and can incur charges. Configure the API key and model first.
+
+See [assessment evidence](docs/assessment.md) for results, scope and remaining risks. GitHub Actions runs tests, a Linux HTTP assessment, Bandit and dependency auditing. CI artifacts contain the generated assessment reports.
 
 ## Skills mapped to the internship
 

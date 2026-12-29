@@ -16,4 +16,4 @@ Expect the health endpoint to return 200 and the unauthenticated profile request
 
 For a review, inspect only your own loopback traffic with an authorized local tool. HTTP is unencrypted in this lab, so avoid real credentials or customer data. Do not scan external systems.
 
-The CI workflow runs tests on Linux and a medium/high severity Bandit check. It does not deploy the application. Dependency auditing and a production deployment review remain separate tasks.
+The CI workflow runs tests, a disposable HTTP assessment, offline AI output checks, a medium/high severity Bandit check and a dependency audit on Linux. Reports are available as workflow artifacts. It does not deploy the application. A production deployment review remains a separate task.
