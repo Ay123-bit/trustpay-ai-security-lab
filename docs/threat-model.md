@@ -26,3 +26,9 @@ Broken access control maps to ownership checks. Authentication failures map to l
 ## Review record
 
 For each finding record the affected endpoint, observed behavior, impact, evidence, fix, retest and remaining risk. Record only findings you actually reproduce.
+
+## Optional external AI boundary
+
+When explicitly enabled, the OpenAI adapter sends the synthetic category and message to the Responses API. The private database field is excluded. Free text can still contain sensitive information, so this is not a general-purpose redaction control. The adapter requests structured output, validates it locally and rejects errors or refusals. It exposes no model tools. A malicious message can still influence summary wording. Review summaries before relying on them.
+
+The API key is read from the environment. Redirects are rejected and provider error details are not returned to clients. Live provider retention and billing depend on the API account configuration.

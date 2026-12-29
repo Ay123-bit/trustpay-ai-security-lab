@@ -18,7 +18,7 @@ Use this checklist to prepare for the role. Practice items are suggested learnin
 | Operating systems and Linux | Run the lab in a Linux environment. Inspect processes, permissions and listening sockets using ps, ls -l and ss -ltn where available. |
 | APIs and web apps | Use the local /docs page to inspect requests and responses. Explain client, server, database and trust boundaries. |
 | Code and log review | Inspect structured audit events in the local SQLite audit table. Explain why credentials should never appear in logs. |
-| LLM basics | Explain tokens, context windows, probabilistic outputs, hallucinations and why model output is untrusted. The included adapter is a deterministic mock. |
+| LLM basics | Explain tokens, context windows, probabilistic outputs, hallucinations and why model output is untrusted. The default adapter is a mock, with optional OpenAI integration. |
 | AI security | Run the untrusted-content and tool-policy tests. Explain prompt injection, data leakage and tool misuse. |
 | AI-assisted engineering | Use an assistant with synthetic inputs to propose a test. Review the diff, run tests and record corrections in the AI engineering log. |
 | Communication | Write a short risk report and a weekly update using docs/communication.md. Ask a product owner about access requirements. |

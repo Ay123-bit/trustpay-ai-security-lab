@@ -35,7 +35,7 @@ The demo expects the server to be running. Demo users are alice, bob and reviewe
 
 1. Log in as Alice and read transaction 101.
 2. Request transaction 102 and observe a 404 because Bob owns it.
-3. Summarize case 201. The deterministic mock receives only category and message.
+3. Summarize case 201. The selected adapter receives only category and message.
 4. Submit a refund request. It stays pending until a separate reviewer approves it.
 5. Try the AI tool gateway with an unknown tool. Observe a 403.
 6. Run the tests and explain the security decisions in plain language.
@@ -46,7 +46,7 @@ The demo expects the server to be running. Demo users are alice, bob and reviewe
 Client -> FastAPI -> authentication -> resource authorization -> SQLite
                          |                    |
                          |                    +-> audit events
-                         +-> case context -> mock AI -> schema validation
+                         +-> case context -> mock or OpenAI -> schema validation
                          +-> tool gateway -> allowlist + validation + permissions
                                                    |
                                              pending review
@@ -54,7 +54,32 @@ Client -> FastAPI -> authentication -> resource authorization -> SQLite
                                             human reviewer
 ~~~
 
-The AI adapter is deterministic and offline. It does not call an LLM, interpret case instructions or execute tools. The tool endpoint accepts proposals as untrusted input and independently enforces permissions. The message field may contain sensitive or hostile text in real systems, so this lab uses synthetic data only. Field allowlisting does not remove secrets embedded in free text.
+The default adapter is deterministic and offline. An optional OpenAI Responses API adapter generates structured summaries. Neither adapter can execute tools. The tool endpoint accepts proposals as untrusted input and independently enforces permissions. Field allowlisting does not remove secrets embedded in free text. Use synthetic data only.
+
+## Optional live AI integration
+
+The default mock works without a key or network. To opt into the OpenAI Responses API, set the following variables in the terminal that will start the server. Choose a model available to your API project that supports Structured Outputs.
+
+~~~powershell
+$env:TRUSTPAY_AI_PROVIDER = 'openai'
+$env:OPENAI_MODEL = Read-Host 'Model ID'
+$env:OPENAI_API_KEY = [System.Net.NetworkCredential]::new('', (Read-Host 'OpenAI API key' -AsSecureString)).Password
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+~~~
+
+Stop any existing server first. Requests to the summary endpoint send the synthetic case category and message to OpenAI and may incur API charges. Do not send real customer data or commit keys. The request sets store to false, which does not by itself guarantee zero retention. The adapter rejects incomplete, refused or invalid responses and returns a generic 503. It has no tool access.
+
+To return to offline mode, stop the server and remove the environment variables from that terminal.
+
+~~~powershell
+Remove-Item Env:TRUSTPAY_AI_PROVIDER, Env:OPENAI_MODEL, Env:OPENAI_API_KEY -ErrorAction SilentlyContinue
+~~~
+
+The automated tests use mocked provider responses and never require a live key. Live API behavior requires a separate manual check with an authorized key.
+
+## Continuous integration and Linux review
+
+GitHub Actions runs the regression suite on Python 3.11 and 3.12 and a Bandit static check on Linux. See [Linux assessment](docs/linux-assessment.md) for local commands and limitations. The workflow does not deploy the service.
 
 ## Security design
 
@@ -72,7 +97,7 @@ See [the skills guide](docs/skills.md) for practice tasks and interview explanat
 
 ## Limitations
 
-This is a learning lab, not production payment software. Public demo credentials, local HTTP, SQLite and in-memory rate limiting are unsuitable for public deployment. There is no real LLM, cloud deployment, encryption at rest, distributed rate limiter, MFA, session revocation endpoint or production monitoring. Do not expose the service to the internet or use real customer data. The tests demonstrate specific properties and do not establish complete security.
+This is a learning lab, not production payment software. Public demo credentials, local HTTP, SQLite and in-memory rate limiting are unsuitable for public deployment. The optional OpenAI adapter has mocked tests and requires a separately configured API key for live use. There is no cloud deployment, encryption at rest, distributed rate limiter, MFA, session revocation endpoint or production monitoring. Do not expose the service to the internet or use real customer data. The tests demonstrate specific properties and do not establish complete security.
 
 ## Git workflow
 

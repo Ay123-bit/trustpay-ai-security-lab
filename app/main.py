@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, ValidationError
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from .ai import mock_summary
+from .ai import AIUnavailable, summarize
 from .models import Login, Refund, ToolCall, Summary, StrictModel
 from .security import hash_password, verify_password, token_hash, redact_case
 
@@ -112,11 +112,14 @@ def create_app(db_path: str | None = None) -> FastAPI:
         return dict(user)
 
     def resource(table, rid, user):
-        # Table names are internal constants, never request input.
-        if table not in ('transactions', 'cases'):
+        queries = {
+            'transactions': 'SELECT * FROM transactions WHERE id=?',
+            'cases': 'SELECT * FROM cases WHERE id=?',
+        }
+        if table not in queries:
             raise ValueError('Invalid resource type')
         with db() as c:
-            row = c.execute(f'SELECT * FROM {table} WHERE id=?', (rid,)).fetchone()
+            row = c.execute(queries[table], (rid,)).fetchone()
         allowed = row and (row['owner_id'] == user['id'] or user['role'] == 'reviewer')
         audit(user['id'], 'read', f'{table}:{rid}', 'allow' if allowed else 'deny', 'ownership_or_reviewer' if allowed else 'not_accessible')
         if not allowed:
@@ -170,8 +173,11 @@ def create_app(db_path: str | None = None) -> FastAPI:
     @app.post('/cases/{rid}/summary', response_model=Summary)
     def summary(rid: int, user=Depends(current)):
         row = resource('cases', rid, user)
-        result = mock_summary(redact_case(row))
-        return Summary.model_validate(result)
+        try:
+            result = summarize(redact_case(row))
+            return Summary.model_validate(result)
+        except AIUnavailable:
+            raise HTTPException(503, 'AI summary unavailable') from None
 
     @app.post('/refund-requests')
     def refund(data: Refund, user=Depends(current)):
