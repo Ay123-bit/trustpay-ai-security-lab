@@ -4,13 +4,11 @@ A local, fictional payment-support API for a cybersecurity internship portfolio.
 
 ## Run locally
 
-Requires Python 3.11+ and Git if you want version control.
+Requires Python 3.11+ and Git if you want version control. The commands below use your installed Python directly. No virtual environment or activation is required.
 
 Windows PowerShell:
 
 ~~~powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ~~~
@@ -18,11 +16,11 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 Linux or macOS:
 
 ~~~bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+python3 -m pip install -r requirements.txt
+python3 -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ~~~
+
+Installing directly can affect other projects using the same Python installation. Some Linux distributions restrict system-wide pip installs. If your installation is managed by the operating system, use a separately installed Python or follow your distribution's package guidance.
 
 Open http://127.0.0.1:8000/docs for the interactive API. In another terminal run
 
