@@ -135,7 +135,7 @@ See [the skills guide](docs/skills.md) for practice tasks and interview explanat
 
 ## Limitations
 
-This is a learning lab, not production payment software. Public demo credentials, local HTTP, SQLite and in-memory rate limiting are unsuitable for public deployment. The optional OpenAI adapter has mocked tests and requires a separately configured API key for live use. There is no cloud deployment, encryption at rest, distributed rate limiter, MFA, session revocation endpoint or production monitoring. Do not expose the service to the internet or use real customer data. The tests demonstrate specific properties and do not establish complete security.
+This is a learning lab, not production payment software. Public demo credentials, local HTTP, SQLite and in-memory rate limiting are unsuitable for public deployment. The optional OpenAI adapter has mocked tests and requires a separately configured API key for live use. There is no cloud deployment, encryption at rest, distributed rate limiter, MFA, account-wide session revocation or production monitoring. Do not expose the service to the internet or use real customer data. The tests demonstrate specific properties and do not establish complete security.
 
 ## Git workflow
 
