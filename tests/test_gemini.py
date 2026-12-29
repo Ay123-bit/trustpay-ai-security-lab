@@ -1,6 +1,6 @@
 import io
 import json
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 
 import pytest
 from fastapi.testclient import TestClient
@@ -58,6 +58,15 @@ def test_gemini_failure_is_sanitized(monkeypatch):
     with pytest.raises(ai.AIUnavailable) as error:
         ai.gemini_summary({'category': 'refund', 'message': 'Synthetic case'})
     assert 'sensitive' not in str(error.value)
+
+
+def test_gemini_http_error_has_only_status_code(monkeypatch):
+    configure(monkeypatch)
+    def fail(*args, **kwargs):
+        raise HTTPError('https://example.invalid', 403, 'private provider detail', {}, None)
+    monkeypatch.setattr(ai, '_open_request', fail)
+    with pytest.raises(ai.AIUnavailable, match='^gemini_http_403$'):
+        ai.gemini_summary({'category': 'refund', 'message': 'Synthetic case'})
 
 
 def test_gemini_invalid_model_fails_before_network(monkeypatch):

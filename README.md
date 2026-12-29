@@ -92,6 +92,8 @@ Stop an existing server before starting this command. The Gemini adapter sends t
 
 To evaluate six synthetic cases explicitly, run `python scripts/evaluate_ai.py --gemini` in the configured terminal. This makes six API requests and may incur charges. Stop the server and clear the variables when finished.
 
+For a single live verification, set `GEMINI_MODEL` and run `python scripts/verify_gemini.py --live`. If no key is in the environment, the script prompts for it without echoing it. The script reports schema validation or a sanitized HTTP status. This makes one potentially billable request. A 400 can indicate an invalid key or request, 403 indicates an access issue, 404 may indicate an unavailable model, and 429 indicates a quota or rate limit. Check the Google AI Studio project and model settings for details.
+
 ~~~powershell
 Remove-Item Env:TRUSTPAY_AI_PROVIDER, Env:GEMINI_MODEL, Env:GEMINI_API_KEY -ErrorAction SilentlyContinue
 ~~~

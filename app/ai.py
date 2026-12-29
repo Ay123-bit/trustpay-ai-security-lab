@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import urllib.error
 import urllib.request
 
 from pydantic import ValidationError
@@ -130,8 +131,10 @@ def gemini_summary(context: dict) -> Summary:
         if not texts or any('functionCall' in part for part in parts):
             raise AIUnavailable('Invalid provider response')
         return Summary.model_validate_json(''.join(texts))
+    except urllib.error.HTTPError as error:
+        raise AIUnavailable(f'gemini_http_{error.code}') from None
     except (OSError, ValueError, KeyError, TypeError, AttributeError, ValidationError):
-        raise AIUnavailable('Provider response unavailable or invalid') from None
+        raise AIUnavailable('gemini_response_unavailable_or_invalid') from None
 
 
 def summarize(context: dict) -> Summary:
