@@ -8,13 +8,13 @@ The assessment covers the fictional local API, synthetic records, session lifecy
 
 | Check | Result | Evidence |
 |---|---|---|
-| Regression suite | 19 passed on Windows, Python 3.12 | Run `python -m pytest -q` |
+| Regression suite | 21 passed on Windows, Python 3.12 | Run `python -m pytest -q` |
 | HTTP assessment | 11 checks matched expected status codes | [Windows report](evidence/windows-http.json) |
 | AI output checks | 6 of 6 passed with the offline mock | [Mock report](evidence/offline-ai.json) |
 | Bandit | No medium or high findings at the configured threshold | Run `python -m bandit -r app -ll` |
 | Dependency audit | No known vulnerabilities reported for the resolved requirements at assessment time | Run `python -m pip_audit -r requirements.txt --strict` |
 
-The HTTP report includes 50 sequential local health requests. Its latency measurements are a smoke benchmark and depend on the machine. They do not establish production capacity. Bandit reported one low-severity warning in the full scan for the literal bearer token type. It is a protocol label, not a password. The dependency audit is time-sensitive and resolves the declared version ranges.
+The HTTP report includes 25 sequential local health requests. Its latency measurements are a smoke benchmark and depend on the machine. They do not establish production capacity. Bandit reported one low-severity warning in the full scan for the literal bearer token type. It is a protocol label, not a password. The dependency audit is time-sensitive and resolves the declared version ranges.
 
 ## Findings and decisions
 
@@ -29,6 +29,10 @@ The earlier implementation relied on expiry. Logout now deletes the current sess
 ### SQL construction
 
 The static scanner flagged a dynamically constructed query even though table names were allowlisted. Queries are now selected from fixed SQL statements and values remain parameterized.
+
+### AI request pressure
+
+The summary endpoint limits requests per user and concurrent provider calls per process. Regression tests verify that one user's limit does not block another user and that capacity is released after a call. Denied and successful requests produce structured audit events without case text.
 
 ## Remaining risks
 

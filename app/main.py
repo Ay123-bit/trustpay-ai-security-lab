@@ -5,7 +5,7 @@ import sqlite3
 import time
 from collections import defaultdict, deque
 from contextlib import contextmanager
-from threading import Lock
+from threading import BoundedSemaphore, Lock
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -34,9 +34,10 @@ class BodyLimit:
             message = await receive()
             if message['type'] == 'http.disconnect':
                 return
-            body.extend(message.get('body', b''))
-            if len(body) > self.limit:
+            chunk = message.get('body', b'')
+            if len(body) + len(chunk) > self.limit:
                 return await JSONResponse({'detail': 'Request too large'}, status_code=413)(scope, receive, send)
+            body.extend(chunk)
             if not message.get('more_body', False):
                 break
         sent = False
@@ -85,6 +86,8 @@ def create_app(db_path: str | None = None) -> FastAPI:
     app = FastAPI(title='TrustPay AI Security Lab', version='1.0.0')
     app.add_middleware(BodyLimit)
     attempts = defaultdict(deque)
+    ai_attempts = defaultdict(deque)
+    ai_slots = BoundedSemaphore(2)
     lock = Lock()
 
     @app.middleware('http')
@@ -181,11 +184,30 @@ def create_app(db_path: str | None = None) -> FastAPI:
     @app.post('/cases/{rid}/summary', response_model=Summary)
     def summary(rid: int, user=Depends(current)):
         row = resource('cases', rid, user)
+        if not ai_slots.acquire(blocking=False):
+            audit(user['id'], 'ai_summary', f'cases:{rid}', 'deny', 'capacity')
+            raise HTTPException(503, 'AI summary busy')
         try:
-            result = summarize(redact_case(row))
-            return Summary.model_validate(result)
-        except AIUnavailable:
-            raise HTTPException(503, 'AI summary unavailable') from None
+            now = time.monotonic()
+            with lock:
+                bucket = ai_attempts[user['id']]
+                while bucket and now - bucket[0] >= 60:
+                    bucket.popleft()
+                limited = len(bucket) >= 10
+                if not limited:
+                    bucket.append(now)
+            if limited:
+                audit(user['id'], 'ai_summary', f'cases:{rid}', 'deny', 'rate_limit')
+                raise HTTPException(429, 'Too many AI summary requests')
+            try:
+                result = Summary.model_validate(summarize(redact_case(row)))
+            except (AIUnavailable, ValidationError):
+                audit(user['id'], 'ai_summary', f'cases:{rid}', 'deny', 'provider_unavailable')
+                raise HTTPException(503, 'AI summary unavailable') from None
+            audit(user['id'], 'ai_summary', f'cases:{rid}', 'allow', 'validated')
+            return result
+        finally:
+            ai_slots.release()
 
     @app.post('/refund-requests')
     def refund(data: Refund, user=Depends(current)):

@@ -89,6 +89,7 @@ GitHub Actions runs the regression suite on Python 3.11 and 3.12, HTTP and offli
 - Server-side ownership and role checks protect resources. Reviewers have broader read access for this fictional workflow.
 - SQL values are parameterized. Table names come from a fixed internal allowlist.
 - Requests have a body limit. Login has a per-client in-memory rate limit.
+- AI summaries allow ten requests per user per minute and at most two concurrent calls per process. Capacity and rate denials are audited.
 - Audit records omit passwords, tokens and case text.
 - AI output is validated against a bounded schema. The gateway permits only read and pending-review operations.
 - Refund approval records a status change only. No money moves.

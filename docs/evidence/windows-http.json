@@ -60,10 +60,10 @@
     }
   ],
   "health_smoke_benchmark_ms": {
-    "requests": 50,
-    "p50": 3.099,
-    "p95": 26.91,
-    "p99": 53.351
+    "requests": 25,
+    "p50": 2.876,
+    "p95": 25.251,
+    "p99": 33.697
   },
   "limitations": "Sequential local health requests; not a production load test."
 }
