@@ -51,6 +51,8 @@ def main():
         env['TRUSTPAY_AI_PROVIDER'] = 'mock'
         env.pop('OPENAI_API_KEY', None)
         env.pop('OPENAI_MODEL', None)
+        env.pop('GEMINI_API_KEY', None)
+        env.pop('GEMINI_MODEL', None)
         process = subprocess.Popen(
             [sys.executable, '-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1',
              '--port', str(port), '--no-access-log'],

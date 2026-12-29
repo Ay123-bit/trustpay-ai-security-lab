@@ -56,7 +56,7 @@ Client -> FastAPI -> authentication -> resource authorization -> SQLite
                                             human reviewer
 ~~~
 
-The default adapter is deterministic and offline. An optional OpenAI Responses API adapter generates structured summaries. Neither adapter can execute tools. The tool endpoint accepts proposals as untrusted input and independently enforces permissions. Field allowlisting does not remove secrets embedded in free text. Use synthetic data only.
+The default adapter is deterministic and offline. Optional OpenAI and Gemini adapters generate structured summaries. Neither adapter can execute tools. The tool endpoint accepts proposals as untrusted input and independently enforces permissions. Field allowlisting does not remove secrets embedded in free text. Use synthetic data only.
 
 ## Optional live AI integration
 
@@ -75,6 +75,25 @@ To return to offline mode, stop the server and remove the environment variables 
 
 ~~~powershell
 Remove-Item Env:TRUSTPAY_AI_PROVIDER, Env:OPENAI_MODEL, Env:OPENAI_API_KEY -ErrorAction SilentlyContinue
+~~~
+
+## Optional Gemini integration
+
+Create a key in [Google AI Studio](https://aistudio.google.com/apikey). Choose a Gemini model ID available to your project that supports structured output. Enter the key locally in PowerShell using the secure prompt below. Do not put it in a file, chat or repository.
+
+~~~powershell
+$env:TRUSTPAY_AI_PROVIDER = 'gemini'
+$env:GEMINI_MODEL = Read-Host 'Gemini model ID (without models/ prefix)'
+$env:GEMINI_API_KEY = [System.Net.NetworkCredential]::new('', (Read-Host 'Gemini API key' -AsSecureString)).Password
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+~~~
+
+Stop an existing server before starting this command. The Gemini adapter sends the synthetic category and message to Google. API usage may incur charges. It validates the response locally and rejects blocked, incomplete or malformed outputs. Live verification requires your own key and has not been performed in the automated suite.
+
+To evaluate six synthetic cases explicitly, run `python scripts/evaluate_ai.py --gemini` in the configured terminal. This makes six API requests and may incur charges. Stop the server and clear the variables when finished.
+
+~~~powershell
+Remove-Item Env:TRUSTPAY_AI_PROVIDER, Env:GEMINI_MODEL, Env:GEMINI_API_KEY -ErrorAction SilentlyContinue
 ~~~
 
 The automated tests use mocked provider responses and never require a live key. Live API behavior requires a separate manual check with an authorized key.

@@ -31,6 +31,8 @@ For each finding record the affected endpoint, observed behavior, impact, eviden
 
 When explicitly enabled, the OpenAI adapter sends the synthetic category and message to the Responses API. The private database field is excluded. Free text can still contain sensitive information, so this is not a general-purpose redaction control. The adapter requests structured output, validates it locally and rejects errors or refusals. It exposes no model tools. A malicious message can still influence summary wording. Review summaries before relying on them.
 
+The optional Gemini adapter sends the same minimized synthetic fields to Google's generateContent endpoint. It requests JSON output, validates the result locally and rejects incomplete or blocked responses. No tools are exposed.
+
 The API key is read from the environment. Redirects are rejected and provider error details are not returned to clients. Live provider retention and billing depend on the API account configuration.
 
 AI summaries have a per-user request limit and a process-local concurrency bound. These controls reduce accidental bursts. They do not enforce a shared spending budget across processes. Production would require distributed quotas, provider budget controls and monitoring.

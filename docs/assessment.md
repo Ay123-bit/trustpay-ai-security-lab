@@ -8,7 +8,7 @@ The assessment covers the fictional local API, synthetic records, session lifecy
 
 | Check | Result | Evidence |
 |---|---|---|
-| Regression suite | 21 passed on Windows, Python 3.12 | Run `python -m pytest -q` |
+| Regression suite | 30 passed on Windows, Python 3.12 | Run `python -m pytest -q` |
 | HTTP assessment | 11 checks matched expected status codes | [Windows report](evidence/windows-http.json) |
 | AI output checks | 6 of 6 passed with the offline mock | [Mock report](evidence/offline-ai.json) |
 | Bandit | No medium or high findings at the configured threshold | Run `python -m bandit -r app -ll` |
@@ -37,7 +37,7 @@ The summary endpoint limits requests per user and concurrent provider calls per 
 ## Remaining risks
 
 - The lab uses public demo credentials and local HTTP. It must stay on loopback.
-- The mock evaluation does not establish real LLM resistance to prompt injection. Live evaluation requires an authorized API key and may incur cost.
+- Provider tests use simulated responses. Live OpenAI or Gemini evaluation requires an authorized API key and may incur cost. The mock evaluation does not establish real LLM resistance to prompt injection.
 - Free text can contain sensitive data. The adapter only permits synthetic cases and does not provide general-purpose redaction.
 - SQLite and in-memory rate limits have limited deployment scope. Production needs a reviewed identity system, TLS, durable monitoring and distributed controls.
 - A passing scanner or test suite cannot establish complete security.
