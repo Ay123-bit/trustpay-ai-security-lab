@@ -1,0 +1,88 @@
+# TrustPay AI Security Lab
+
+A local, fictional payment-support API for a cybersecurity internship portfolio. Built with Python, FastAPI and SQLite. It demonstrates access control, threat modeling, safe AI integration and security regression tests. It does not connect to PayPal or process real payments.
+
+## Run locally
+
+Requires Python 3.11+ and Git if you want version control.
+
+Windows PowerShell:
+
+~~~powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+~~~
+
+Linux or macOS:
+
+~~~bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+~~~
+
+Open http://127.0.0.1:8000/docs for the interactive API. In another terminal run
+
+~~~text
+python scripts/demo.py
+python -m pytest -q
+~~~
+
+The demo expects the server to be running. Demo users are alice, bob and reviewer. All use the intentionally public local-only password `DemoPass123!`. The first two are support users. The reviewer can inspect cases and approve pending requests. Delete the local `trustpay.sqlite3` file only if you intend to reset all lab data. Stop the server first.
+
+## What to demonstrate
+
+1. Log in as Alice and read transaction 101.
+2. Request transaction 102 and observe a 404 because Bob owns it.
+3. Summarize case 201. The deterministic mock receives only category and message.
+4. Submit a refund request. It stays pending until a separate reviewer approves it.
+5. Try the AI tool gateway with an unknown tool. Observe a 403.
+6. Run the tests and explain the security decisions in plain language.
+
+## Architecture
+
+~~~text
+Client -> FastAPI -> authentication -> resource authorization -> SQLite
+                         |                    |
+                         |                    +-> audit events
+                         +-> case context -> mock AI -> schema validation
+                         +-> tool gateway -> allowlist + validation + permissions
+                                                   |
+                                             pending review
+                                                   |
+                                            human reviewer
+~~~
+
+The AI adapter is deterministic and offline. It does not call an LLM, interpret case instructions or execute tools. The tool endpoint accepts proposals as untrusted input and independently enforces permissions. The message field may contain sensitive or hostile text in real systems, so this lab uses synthetic data only. Field allowlisting does not remove secrets embedded in free text.
+
+## Security design
+
+- Passwords use salted PBKDF2-HMAC-SHA256. Random bearer tokens are stored as hashes and expire after one hour.
+- Server-side ownership and role checks protect resources. Reviewers have broader read access for this fictional workflow.
+- SQL values are parameterized. Table names come from a fixed internal allowlist.
+- Requests have a body limit. Login has a per-client in-memory rate limit.
+- Audit records omit passwords, tokens and case text.
+- AI output is validated against a bounded schema. The gateway permits only read and pending-review operations.
+- Refund approval records a status change only. No money moves.
+
+## Skills mapped to the internship
+
+See [the skills guide](docs/skills.md) for practice tasks and interview explanations. See [the threat model](docs/threat-model.md) and [the communication template](docs/communication.md) for review artifacts.
+
+## Limitations
+
+This is a learning lab, not production payment software. Public demo credentials, local HTTP, SQLite and in-memory rate limiting are unsuitable for public deployment. There is no real LLM, cloud deployment, encryption at rest, distributed rate limiter, MFA, session revocation endpoint or production monitoring. Do not expose the service to the internet or use real customer data. The tests demonstrate specific properties and do not establish complete security.
+
+## Git workflow
+
+~~~text
+git init
+git status
+git add .
+git commit -m "Add local payment security lab and regression tests"
+~~~
+
+Use meaningful commits as you work. Review staged changes for secrets before committing. Publish only after reviewing the repository.
